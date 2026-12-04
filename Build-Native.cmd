@@ -18,6 +18,8 @@ if not exist ".build\" mkdir ".build"
 rc.exe /nologo /fo .build\native-video.res native-video.rc
 if errorlevel 1 goto finish
 cl.exe /nologo /std:c++17 /utf-8 /O2 /EHsc /MT /W4 /wd4191 /external:I "%WindowsSdkDir%Include\%WindowsSDKVersion%cppwinrt" /external:I "%~f1\nvvfx\include" /external:I "%~f1\samples\external\cuda\include" %FEATURE_FLAGS% /external:W0 /Fo:.build\native-video.obj /Fe:.build\RTX-Video-Frames.exe native-video.cpp .build\native-video.res /link /SUBSYSTEM:WINDOWS /MANIFEST:NO %FEATURE_LIB% d3d11.lib dxgi.lib d3dcompiler.lib dwmapi.lib runtimeobject.lib windowsapp.lib user32.lib gdi32.lib comctl32.lib shell32.lib winmm.lib advapi32.lib shlwapi.lib ole32.lib version.lib
+if errorlevel 1 goto finish
+if "%~2"=="" copy /Y ".build\RTX-Video-Frames.exe" ".build\RTX-Video-Frames-Portable.exe" >nul
 :finish
 set "CODE=%errorlevel%"
 popd

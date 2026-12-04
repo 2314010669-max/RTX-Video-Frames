@@ -4,9 +4,10 @@
 
 ## 第一次使用
 
-1. 打开 [Windows x64 下载页](https://github.com/2314010669-max/RTX-Video-Frames/releases/tag/v0.1.0)，在 **Assets** 里下载 **RTX-Video-Frames-Windows-x64.zip**，完整解压到有写入权限的文件夹。
-2. 双击 **Start-RTX-Video-Frames.cmd**。第一次启动时，确认下载约 416 MiB 的 [NVIDIA Maxine 官方运行包](https://pypi.nvidia.com/nvidia-vfx/nvidia_vfx-0.2.0.0-cp312-abi3-win_amd64.whl)。启动脚本会校验 SHA-256、解包并打开程序。以后可直接双击 **RTX-Video-Frames.exe**。
-3. 先让视频开始播放，在程序里选中来源窗口，点「开始预览」。首次建议选 **1080p、120 FPS**。按 **F11** 进全屏，**Esc** 退出，**F8** 切换插帧和原帧。
+1. 下载并双击 [Windows x64 安装程序](https://github.com/2314010669-max/RTX-Video-Frames/releases/download/v0.1.0/RTX-Video-Frames-Setup.exe)，点击「安装并打开」。安装仅用于当前用户。首次需要联网获取约 416 MiB 的 [NVIDIA Maxine 官方运行包](https://pypi.nvidia.com/nvidia-vfx/nvidia_vfx-0.2.0.0-cp312-abi3-win_amd64.whl)，安装程序会校验 SHA-256。
+2. 播放视频，在程序里选中来源窗口，点「开始预览」。首次建议选 **1080p、120 FPS**。按 **F11** 进全屏，**Esc** 退出，**F8** 切换插帧和原帧。以后可以从 Windows 开始菜单打开 **RTX Video Frames**。
+
+想用便携版时，在 [发布页](https://github.com/2314010669-max/RTX-Video-Frames/releases/tag/v0.1.0) 下载 **RTX-Video-Frames-Windows-x64.zip**，完整解压后双击 **Start-RTX-Video-Frames.cmd**。
 
 预编译版提供 AI 插帧。AI 在显卡本地运行，无需 ChatGPT、API Key、订阅、Visual Studio、Python 或 CUDA Toolkit。首次下载依赖后，可以离线使用。RTX 超分和 HDR 请按下文自行构建增强版。
 
@@ -23,7 +24,7 @@
 
 ## 下载与安全
 
-- 认准本仓库发布页。发布包提供 `SHA256SUMS.txt`，可用 PowerShell 的 `Get-FileHash -Algorithm SHA256` 核对。
+- 认准本仓库发布页。安装程序对应 `RTX-Video-Frames-Setup.sha256.txt`，便携包对应 `SHA256SUMS.txt`。可用 PowerShell 的 `Get-FileHash -Algorithm SHA256` 核对。
 - EXE 暂无代码签名，Windows SmartScreen 可能提示未知发布者。校验值可用于核对文件完整性。若安全软件拦截，保留提示和检测名称到 [Issues](https://github.com/2314010669-max/RTX-Video-Frames/issues)反馈。
 - ZIP 内是应用和启动脚本，Maxine 由用户从 NVIDIA 官方地址单独获取。有关依赖条款和出处，请见 [第三方依赖](THIRD_PARTY.md)。
 
@@ -31,7 +32,7 @@
 
 | 资源 | 什么时候需要 |
 | --- | --- |
-| [Maxine VFX Windows x64 运行包](https://pypi.nvidia.com/nvidia-vfx/nvidia_vfx-0.2.0.0-cp312-abi3-win_amd64.whl) | 预编译版首次启动时由脚本自动下载。可点击查看同一下载源，运行程序无需 Python。 |
+| [Maxine VFX Windows x64 运行包](https://pypi.nvidia.com/nvidia-vfx/nvidia_vfx-0.2.0.0-cp312-abi3-win_amd64.whl) | 首次安装时自动下载。便携版由启动脚本获取同一文件。运行程序无需 Python。 |
 | [GeForce 显卡驱动](https://www.nvidia.com/en-us/drivers/) | 需要安装或更新驱动时，按自己的显卡型号选用。 |
 | [Maxine VFX SDK 官方 GitHub](https://github.com/NVIDIA-Maxine/Maxine-VFX-SDK) · [Windows SDK 安装文档](https://docs.nvidia.com/maxine/vfx/latest/WindowsVFXSDK/InstalltheVFXSDK.html) | 从源码构建时获取头文件，或按 NVIDIA 的说明自行安装 SDK。 |
 | [RTX Video SDK 官方下载页](https://developer.nvidia.com/rtx-video-sdk/getting-started) | 构建 RTX 超分和 HDR 增强版时需要。当前项目按 SDK 1.1.0 构建。 |
@@ -52,6 +53,8 @@
    ```
 
 3. 输出是 `.build/RTX-Video-Frames.exe`。将启动脚本与 EXE 放在同一目录即可自助获取 Maxine 运行库。增强版还需将自行取得的 `nvngx_vsr.dll` 和 `nvngx_truehdr.dll` 放入 EXE 旁的 `rtx-video-runtime`，也可以用 `--features` 指定目录。RTX HDR 需要在 Windows 中开启 HDR。
+
+编译仅插帧版后，可运行 `Build-Setup.cmd` 生成 `.build/RTX-Video-Frames-Setup.exe`。脚本使用 Windows 自带的 .NET Framework 编译器。
 
 ## 反馈兼容性问题
 
