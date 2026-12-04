@@ -31,8 +31,10 @@
 #include <thread>
 #include <vector>
 #include "maxine-runtime.h"
+#ifndef RTX_FRAMES_ONLY
 #include "rtx_hdr.h"
 #include "rtx_vsr.h"
+#endif
 
 using Microsoft::WRL::ComPtr;
 using namespace winrt::Windows::Graphics::Capture;
@@ -283,8 +285,10 @@ class Presenter {
     UINT peakNits_{};
     bool hdrActive_{};
     bool badgeReady_{};
+#ifndef RTX_FRAMES_ONLY
     RtxNgxSession ngx_;
     RtxHdr hdr_;
+#endif
     static constexpr UINT flags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
 
     void backBuffer() {
@@ -344,8 +348,8 @@ public:
         region.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
         checkError(g.device->CreateBuffer(&region, nullptr, &region_), "Create region constants");
     }
+#ifndef RTX_FRAMES_ONLY
     ~Presenter() { hdr_.Close(); ngx_.Close(); }
-
     bool enableHdr(const std::filesystem::path& features, const std::filesystem::path& cache) {
         ComPtr<IDXGIOutput> monitor;
         ComPtr<IDXGIOutput6> advanced;
@@ -357,6 +361,7 @@ public:
         resize(true);
         return true;
     }
+#endif
     bool statistics(DXGI_FRAME_STATISTICS& stats) {
         return chain_->GetFrameStatistics(&stats) == S_OK && stats.PresentCount && stats.SyncQPCTime.QuadPart > 0;
     }
@@ -453,7 +458,7 @@ public:
         return true;
     }
 
-    bool present(TextureSlot& slot, UINT w, UINT h, bool badge, float sourceAspect) {
+    bool present(TextureSlot& slot, [[maybe_unused]] UINT w, [[maybe_unused]] UINT h, bool badge, float sourceAspect) {
         const float pw = std::min(float(width_), std::round(height_ * sourceAspect));
         const float ph = std::min(float(height_), std::round(width_ / sourceAspect));
         if (pw != float(width_) || ph != float(height_)) {
@@ -461,10 +466,12 @@ public:
             g_.context->ClearRenderTargetView(target_.Get(), black);
         }
         auto* view = slot.view.Get();
+#ifndef RTX_FRAMES_ONLY
         if (hdrActive_) {
             checkError(hdr_.Evaluate(g_.device.Get(), g_.context.Get(), slot.texture.Get(), w, h, peakNits_), "Apply RTX HDR");
             view = hdr_.View();
         }
+#endif
         draw(view, target_.Get(), {(width_ - pw) / 2, (height_ - ph) / 2, pw, ph, 0, 1});
         if (badge && badgeReady_ && width_ > rateBadgeWidth + 2 * rateBadgeMargin && height_ > rateBadgeHeight + 2 * rateBadgeMargin)
             draw(badgeView_.Get(), target_.Get(), {rateBadgeMargin, rateBadgeMargin, rateBadgeWidth, rateBadgeHeight, 0, 1},
@@ -599,9 +606,10 @@ struct Playback {
             throw std::runtime_error("可用显存不足。请关闭占用显存的程序，再启动原生预览。");
         Presenter presenter(g, output, options.vsr == 4 && options.target >= 200);
         Capture capture(g, source);
+        bool hdrActive = false;
+#ifndef RTX_FRAMES_ONLY
         RtxVsr superResolution;
         struct CloseVsr { RtxVsr& value; ~CloseVsr() { value.Close(); } } closeVsr{superResolution};
-        bool hdrActive = false;
         if (options.vsr || options.hdr) {
             const auto cache = std::filesystem::temp_directory_path() / L"RTX-Video-Frames-Native";
             std::filesystem::create_directories(cache);
@@ -609,6 +617,7 @@ struct Playback {
                 checkError(superResolution.Initialize(g.device.Get(), g.context.Get(), options.features.c_str(), cache.c_str()), "Enable RTX Super Resolution");
             if (options.hdr) hdrActive = presenter.enableHdr(options.features, cache);
         }
+#endif
         if (capture.size.Width < 32 || capture.size.Height < 32) throw std::runtime_error("来源窗口太小。");
         const auto& limit = resolutions[options.resolution];
         const float sourceAspect = float(capture.size.Width) / capture.size.Height;
@@ -915,6 +924,7 @@ struct Playback {
                             const D3D11_VIEWPORT bounds{0, 0, float(width), float(height), 0, 1};
                             const bool vsrDirect = options.vsr && width == UINT(size.Width) && height == UINT(size.Height);
                             if (!vsrDirect) presenter.draw(captureView.Get(), original->target.Get(), bounds);
+#ifndef RTX_FRAMES_ONLY
                             if (options.vsr) {
                                 auto* vsrInput = vsrDirect ? captureTexture.Get() : original->texture.Get();
                                 checkError(superResolution.Evaluate(g.context.Get(), vsrInput, width, height,
@@ -922,6 +932,7 @@ struct Playback {
                                            "Apply RTX Super Resolution to original frame");
                                 if (!directVsrOutput) presenter.draw(superResolution.View(), original->target.Get(), bounds);
                             }
+#endif
                             const auto completed = inferenceDone.fence->GetCompletedValue();
                             const auto bridge = std::find_if(bridges.begin(), bridges.end(), [completed](const TextureSlot& slot) {
                                 return slot.cudaDone <= completed;
@@ -1003,7 +1014,7 @@ struct Playback {
 enum Control { sourceList = 100, refreshButton, targetList, modeList, startButton, fullButton, vsrList, hdrCheck, resolutionList };
 constexpr wchar_t mainClass[] = L"RtxNativeMain";
 constexpr wchar_t canvasClass[] = L"RtxNativeCanvas";
-constexpr wchar_t title[] = L"RTX 视频插帧 · C++";
+constexpr wchar_t title[] = L"RTX Video Frames";
 constexpr COLORREF windowPaper = RGB(248, 250, 252);
 constexpr COLORREF white = RGB(255, 255, 255);
 constexpr COLORREF lineColor = RGB(218, 225, 233);
@@ -1108,6 +1119,10 @@ struct App {
         SendMessageW(vsr, CB_SETCURSEL, options.vsr, 0);
         SendMessageW(resolution, CB_SETCURSEL, options.resolution, 0);
         SendMessageW(hdr, BM_SETCHECK, options.hdr ? BST_CHECKED : BST_UNCHECKED, 0);
+#ifdef RTX_FRAMES_ONLY
+        EnableWindow(vsr, FALSE);
+        EnableWindow(hdr, FALSE);
+#endif
         populate();
         layout();
     }
@@ -1127,7 +1142,7 @@ struct App {
             wchar_t text[512];
             if (!GetWindowTextW(hwnd, text, static_cast<int>(std::size(text)))) return TRUE;
             const std::wstring_view label(text);
-            if (label.find(L"RTX 视频插帧") == 0) return TRUE;
+            if (label.find(title) == 0 || label.find(L"RTX 视频插帧") == 0) return TRUE;
             if (hwnd == data.prior || hwnd == data.app->options.sourceHandle ||
                 (!data.app->options.source.empty() && label.find(data.app->options.source) != std::wstring_view::npos) ||
                 (!data.prior && data.app->options.source.empty() && !data.app->options.sourceHandle &&
@@ -1173,7 +1188,7 @@ struct App {
         GetClientRect(window, &area);
         FillRect(dc, &paint.rcPaint, paper);
         if (!full) {
-            drawText(dc, L"RTX 视频插帧", {u(24), u(12), area.right - u(270), u(52)}, heading, inkColor, DT_LEFT | DT_END_ELLIPSIS);
+            drawText(dc, title, {u(24), u(12), area.right - u(270), u(52)}, heading, inkColor, DT_LEFT | DT_END_ELLIPSIS);
             drawText(dc, L"C++ 原生预览", {u(25), u(50), area.right - u(270), u(72)}, body, dimColor, DT_LEFT);
             fillRound(dc, {u(24), u(76), area.right - u(24), u(214)}, white, lineColor, u(18));
             drawText(dc, L"来源窗口", {u(40), u(81), u(149), u(104)}, label, dimColor, DT_LEFT);
@@ -1428,6 +1443,10 @@ struct App {
             sample.reset();
             if (closing || options.seconds) { DestroyWindow(window); return 0; }
             for (const auto item : {source, refresh, target, mode, start, vsr, hdr, resolution}) EnableWindow(item, TRUE);
+#ifdef RTX_FRAMES_ONLY
+            EnableWindow(vsr, FALSE);
+            EnableWindow(hdr, FALSE);
+#endif
             SetWindowTextW(start, L"开始预览");
             if (!failed) SetWindowTextW(status, L"预览已结束。");
             InvalidateRect(canvas, nullptr, TRUE);
@@ -1488,6 +1507,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) try {
         else if (i + 1 < argc && key == L"--log") app.options.log = args[++i];
     }
     if (args) LocalFree(args);
+#ifdef RTX_FRAMES_ONLY
+    if (app.options.vsr || app.options.hdr)
+        throw std::runtime_error("此版本只提供插帧。RTX 超分和 HDR 需要使用 RTX Video SDK 构建的版本。");
+#endif
     WNDCLASSW canvas{};
     canvas.hInstance = instance;
     canvas.lpfnWndProc = DefWindowProcW;
