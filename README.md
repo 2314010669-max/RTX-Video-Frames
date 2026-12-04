@@ -5,7 +5,7 @@
 ## 第一次使用
 
 1. 打开 [Windows x64 下载页](https://github.com/2314010669-max/RTX-Video-Frames/releases/tag/v0.1.0)，在 **Assets** 里下载 **RTX-Video-Frames-Windows-x64.zip**，完整解压到有写入权限的文件夹。
-2. 双击 **Start-RTX-Video-Frames.cmd**。第一次启动时，确认从 NVIDIA 官方地址下载约 416 MiB 的 Maxine 运行库。启动脚本会校验 SHA-256、解包并打开程序。以后可直接双击 **RTX-Video-Frames.exe**。
+2. 双击 **Start-RTX-Video-Frames.cmd**。第一次启动时，确认下载约 416 MiB 的 [NVIDIA Maxine 官方运行包](https://pypi.nvidia.com/nvidia-vfx/nvidia_vfx-0.2.0.0-cp312-abi3-win_amd64.whl)。启动脚本会校验 SHA-256、解包并打开程序。以后可直接双击 **RTX-Video-Frames.exe**。
 3. 先让视频开始播放，在程序里选中来源窗口，点「开始预览」。首次建议选 **1080p、120 FPS**。按 **F11** 进全屏，**Esc** 退出，**F8** 切换插帧和原帧。
 
 预编译版提供 AI 插帧。AI 在显卡本地运行，无需 ChatGPT、API Key、订阅、Visual Studio、Python 或 CUDA Toolkit。首次下载依赖后，可以离线使用。RTX 超分和 HDR 请按下文自行构建增强版。
@@ -26,6 +26,15 @@
 - 认准本仓库发布页。发布包提供 `SHA256SUMS.txt`，可用 PowerShell 的 `Get-FileHash -Algorithm SHA256` 核对。
 - EXE 暂无代码签名，Windows SmartScreen 可能提示未知发布者。校验值可用于核对文件完整性。若安全软件拦截，保留提示和检测名称到 [Issues](https://github.com/2314010669-max/RTX-Video-Frames/issues)反馈。
 - ZIP 内是应用和启动脚本，Maxine 由用户从 NVIDIA 官方地址单独获取。有关依赖条款和出处，请见 [第三方依赖](THIRD_PARTY.md)。
+
+## NVIDIA 官方下载
+
+| 资源 | 什么时候需要 |
+| --- | --- |
+| [Maxine VFX Windows x64 运行包](https://pypi.nvidia.com/nvidia-vfx/nvidia_vfx-0.2.0.0-cp312-abi3-win_amd64.whl) | 预编译版首次启动时由脚本自动下载。可点击查看同一下载源，运行程序无需 Python。 |
+| [GeForce 显卡驱动](https://www.nvidia.com/en-us/drivers/) | 需要安装或更新驱动时，按自己的显卡型号选用。 |
+| [Maxine VFX SDK 官方 GitHub](https://github.com/NVIDIA-Maxine/Maxine-VFX-SDK) · [Windows SDK 安装文档](https://docs.nvidia.com/maxine/vfx/latest/WindowsVFXSDK/InstalltheVFXSDK.html) | 从源码构建时获取头文件，或按 NVIDIA 的说明自行安装 SDK。 |
+| [RTX Video SDK 官方下载页](https://developer.nvidia.com/rtx-video-sdk/getting-started) | 构建 RTX 超分和 HDR 增强版时需要。当前项目按 SDK 1.1.0 构建。 |
 
 ## 从源码构建
 
@@ -48,4 +57,8 @@
 
 在 [Issues](https://github.com/2314010669-max/RTX-Video-Frames/issues) 中附上系统版本、GPU 和驱动版本、预览模式、来源应用，以及完整错误提示。有条件的话注明是否在笔记本混合显卡模式下运行。
 
-项目源码暂未指定开源许可证。第三方资源按各自许可使用，详见 [THIRD_PARTY.md](THIRD_PARTY.md)。
+## 学习用途与依赖许可
+
+本仓库公开项目源码，供开源学习与技术交流。项目源码目前暂未选定开源许可证。
+
+NVIDIA 的 SDK、运行库和模型由 NVIDIA 提供，适用各自的许可条款，由用户从官方渠道获取。第三方来源与条款见 [THIRD_PARTY.md](THIRD_PARTY.md)。
